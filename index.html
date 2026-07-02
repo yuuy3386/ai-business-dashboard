@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI業務ダッシュボード</title>
+<style>
+  :root {
+    --bg: #F5F8FC;
+    --card-bg: #FFFFFF;
+    --accent: #2563EB;
+    --accent-light: #EFF4FE;
+    --text: #1E293B;
+    --text-sub: #64748B;
+    --border: #E2E8F0;
+    --green: #16A34A;
+    --orange: #EA8A00;
+    --red: #DC2626;
+    --radius: 14px;
+    --shadow: 0 1px 3px rgba(30, 41, 59, 0.08);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  /* ===== アイコン共通 ===== */
+  .ic {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex-shrink: 0;
+    display: block;
+  }
+
+  body {
+    font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+  }
+
+  /* ===== ヘッダー ===== */
+  header {
+    background: var(--card-bg);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .app-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  .app-title .logo {
+    width: 36px;
+    height: 36px;
+    background: var(--accent);
+    color: #fff;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+  }
+
+  .header-date {
+    font-size: 14px;
+    color: var(--text-sub);
+  }
+
+  /* ===== レイアウト ===== */
+  main {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 24px;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+  }
+
+  .card {
+    background: var(--card-bg);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 22px;
+  }
+
+  .card h2 {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .card h2 .icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: var(--accent-light);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--accent);
+  }
+
+  .summary .label .icon {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    background: var(--accent-light);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--accent);
+  }
+
+  .full { grid-column: 1 / -1; }
+
+  /* ===== サマリーカード ===== */
+  .summary { text-align: left; }
+
+  .summary .label {
+    font-size: 14px;
+    color: var(--text-sub);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .summary .value {
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  .summary .diff {
+    font-size: 13px;
+    margin-top: 6px;
+    color: var(--green);
+    font-weight: 600;
+  }
+
+  /* ===== 今日の予定 ===== */
+  .schedule-item {
+    display: flex;
+    gap: 14px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    align-items: baseline;
+  }
+  .schedule-item:last-child { border-bottom: none; }
+
+  .schedule-time {
+    font-weight: 700;
+    color: var(--accent);
+    font-size: 14px;
+    white-space: nowrap;
+    min-width: 52px;
+  }
+
+  .schedule-name { font-size: 14px; }
+  .schedule-place { font-size: 12px; color: var(--text-sub); }
+
+  /* ===== 今日やること ===== */
+  .todo-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .todo-item:last-child { border-bottom: none; }
+
+  .check {
+    width: 20px;
+    height: 20px;
+    border: 2px solid var(--border);
+    border-radius: 6px;
+    flex-shrink: 0;
+  }
+
+  .check.done {
+    background: var(--accent);
+    border-color: var(--accent);
+    position: relative;
+  }
+  .check.done::after {
+    content: "✓";
+    color: #fff;
+    font-size: 13px;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -52%);
+  }
+
+  .todo-item.done-text { color: var(--text-sub); text-decoration: line-through; }
+
+  .tag {
+    margin-left: auto;
+    font-size: 11px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .tag.high { background: #FEE2E2; color: var(--red); }
+  .tag.mid { background: #FEF3C7; color: var(--orange); }
+  .tag.low { background: var(--accent-light); color: var(--accent); }
+
+  /* ===== 案件一覧 ===== */
+  .table-wrap { overflow-x: auto; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    min-width: 560px;
+  }
+
+  th {
+    text-align: left;
+    color: var(--text-sub);
+    font-weight: 600;
+    font-size: 12px;
+    padding: 8px 12px;
+    border-bottom: 2px solid var(--border);
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 12px;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+
+  tr:last-child td { border-bottom: none; }
+
+  .status {
+    font-size: 12px;
+    padding: 3px 12px;
+    border-radius: 999px;
+    font-weight: 600;
+  }
+  .status.progress { background: var(--accent-light); color: var(--accent); }
+  .status.review { background: #FEF3C7; color: var(--orange); }
+  .status.done { background: #DCFCE7; color: var(--green); }
+
+  /* ===== 進行状況 ===== */
+  .progress-item { margin-bottom: 16px; }
+  .progress-item:last-child { margin-bottom: 0; }
+
+  .progress-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    margin-bottom: 6px;
+  }
+
+  .progress-head .pct { font-weight: 700; color: var(--accent); }
+
+  .bar {
+    height: 8px;
+    background: var(--border);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .bar > span {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    border-radius: 999px;
+  }
+
+  /* ===== AIアドバイス ===== */
+  .ai-card {
+    background: linear-gradient(135deg, #EFF4FE 0%, #E0EAFC 100%);
+    border: 1px solid #C7D8F9;
+  }
+
+  .ai-item {
+    background: rgba(255, 255, 255, 0.85);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 13px;
+    margin-bottom: 10px;
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+  .ai-item:last-child { margin-bottom: 0; }
+  .ai-item .mark { flex-shrink: 0; margin-top: 1px; }
+  .ai-item .mark.rec { color: var(--accent); }
+  .ai-item .mark.warn { color: var(--orange); }
+  .ai-item .mark.analysis { color: var(--green); }
+
+  .ai-type {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 1px 10px;
+    border-radius: 999px;
+    margin-bottom: 4px;
+  }
+  .ai-type.rec { background: var(--accent-light); color: var(--accent); }
+  .ai-type.warn { background: #FEF3C7; color: var(--orange); }
+  .ai-type.analysis { background: #DCFCE7; color: var(--green); }
+
+  /* ===== 操作ボタン ===== */
+  .action-bar {
+    grid-column: 1 / -1;
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .action-btn {
+    flex: 1;
+    min-width: 140px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius);
+    padding: 14px 20px;
+    font-size: 14px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    box-shadow: var(--shadow);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: background 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
+  }
+
+  /* ホバー時:少し浮き上がり、影と色を濃く(マウス操作時のみ) */
+  @media (hover: hover) {
+    .action-btn:hover {
+      background: #1D4FD8;
+      transform: translateY(-3px);
+      box-shadow: 0 6px 14px rgba(37, 99, 235, 0.3);
+    }
+  }
+
+  /* クリック時:沈み込んで押した感覚を出す */
+  .action-btn:active {
+    background: #1A47C4;
+    transform: translateY(1px);
+    box-shadow: 0 1px 2px rgba(37, 99, 235, 0.25);
+    transition-duration: 0.08s;
+  }
+
+  /* ===== 売上ミニグラフ ===== */
+  .mini-chart {
+    margin-top: 12px;
+    width: 100%;
+    height: 48px;
+    display: block;
+  }
+
+  .mini-chart-label {
+    font-size: 11px;
+    color: var(--text-sub);
+    margin-top: 4px;
+  }
+
+  /* ===== お知らせ ===== */
+  .news-item {
+    display: flex;
+    gap: 14px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+    align-items: baseline;
+    flex-wrap: wrap;
+  }
+  .news-item:last-child { border-bottom: none; }
+
+  .news-date {
+    font-size: 12px;
+    color: var(--text-sub);
+    white-space: nowrap;
+    min-width: 74px;
+  }
+
+  .news-badge {
+    font-size: 11px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: var(--accent-light);
+    color: var(--accent);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .news-badge.important { background: #FEE2E2; color: var(--red); }
+
+  .demo-text {
+    font-size: 14px;
+    color: var(--text-sub);
+    line-height: 1.9;
+  }
+
+  footer {
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-sub);
+    padding: 20px;
+  }
+
+  /* ===== スマートフォン対応 ===== */
+  @media (max-width: 768px) {
+    main { grid-template-columns: 1fr; padding: 16px; gap: 14px; }
+    .summary .value { font-size: 26px; }
+    header { padding: 14px 16px; }
+    .app-title { font-size: 17px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- アイコン定義(Lucide Icons / 線画) -->
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="ic-yen" viewBox="0 0 24 24"><path d="M12 9.5V21m0-11.5L6 3m6 6.5L18 3"/><path d="M6 15h12"/><path d="M6 11h12"/></symbol>
+  <symbol id="ic-clipboard" viewBox="0 0 24 24"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></symbol>
+  <symbol id="ic-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></symbol>
+  <symbol id="ic-check-square" viewBox="0 0 24 24"><path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></symbol>
+  <symbol id="ic-folder" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol>
+  <symbol id="ic-chart" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></symbol>
+  <symbol id="ic-bot" viewBox="0 0 24 24"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></symbol>
+  <symbol id="ic-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+  <symbol id="ic-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+  <symbol id="ic-file-text" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></symbol>
+  <symbol id="ic-trending-up" viewBox="0 0 24 24"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></symbol>
+  <symbol id="ic-lightbulb" viewBox="0 0 24 24"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></symbol>
+  <symbol id="ic-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+</svg>
+
+<header>
+  <div class="app-title">
+    <div class="logo">AI</div>
+    AI業務ダッシュボード
+  </div>
+  <div class="header-date" id="today"></div>
+</header>
+
+<main>
+
+  <!-- 操作ボタン -->
+  <div class="action-bar">
+    <button class="action-btn" type="button" onclick="location.href='project-detail.html'"><svg class="ic"><use href="#ic-folder"/></svg>案件を見る</button>
+    <button class="action-btn" type="button" onclick="location.href='invoice.html'"><svg class="ic"><use href="#ic-file-text"/></svg>請求書作成</button>
+    <button class="action-btn" type="button" onclick="location.href='sales.html'"><svg class="ic"><use href="#ic-trending-up"/></svg>売上を見る</button>
+  </div>
+
+  <!-- 今月の売上 -->
+  <section class="card summary">
+    <div class="label"><span class="icon"><svg class="ic"><use href="#ic-yen"/></svg></span>今月の売上</div>
+    <div class="value">¥2,450,000</div>
+    <div class="diff">前月比 +12.3%</div>
+    <svg class="mini-chart" viewBox="0 0 200 48" preserveAspectRatio="none" aria-label="売上推移グラフ(2月〜7月)">
+      <polygon points="5,42 43,33.7 81,25.4 119,28.2 157,21 195,6 195,48 5,48"
+               fill="#EFF4FE"></polygon>
+      <polyline points="5,42 43,33.7 81,25.4 119,28.2 157,21 195,6"
+                fill="none" stroke="#2563EB" stroke-width="2.5"
+                stroke-linecap="round" stroke-linejoin="round"></polyline>
+      <circle cx="195" cy="6" r="3.5" fill="#2563EB"></circle>
+    </svg>
+    <div class="mini-chart-label">過去6ヶ月の売上推移(2月〜7月)</div>
+  </section>
+
+  <!-- 今月の受注件数 -->
+  <section class="card summary">
+    <div class="label"><span class="icon"><svg class="ic"><use href="#ic-clipboard"/></svg></span>今月の受注件数</div>
+    <div class="value">18件</div>
+    <div class="diff">前月比 +3件</div>
+  </section>
+
+  <!-- 今日の予定 -->
+  <section class="card">
+    <h2><span class="icon"><svg class="ic"><use href="#ic-calendar"/></svg></span>今日の予定</h2>
+    <div class="schedule-item">
+      <span class="schedule-time">10:00</span>
+      <div>
+        <div class="schedule-name">株式会社サンプル商事 定例打ち合わせ</div>
+        <div class="schedule-place">オンライン</div>
+      </div>
+    </div>
+    <div class="schedule-item">
+      <span class="schedule-time">13:00</span>
+      <div>
+        <div class="schedule-name">新規案件のヒアリング(山田製作所様)</div>
+        <div class="schedule-place">訪問(市内)</div>
+      </div>
+    </div>
+    <div class="schedule-item">
+      <span class="schedule-time">15:30</span>
+      <div>
+        <div class="schedule-name">見積内容の社内確認</div>
+        <div class="schedule-place">会議室A</div>
+      </div>
+    </div>
+    <div class="schedule-item">
+      <span class="schedule-time">17:00</span>
+      <div>
+        <div class="schedule-name">日報作成・明日の準備</div>
+        <div class="schedule-place">デスク</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 今日やること -->
+  <section class="card">
+    <h2><span class="icon"><svg class="ic"><use href="#ic-check-square"/></svg></span>今日やること</h2>
+    <div class="todo-item done-text">
+      <span class="check done"></span>朝礼資料の共有
+      <span class="tag low">完了</span>
+    </div>
+    <div class="todo-item">
+      <span class="check"></span>佐藤様への見積書作成
+      <span class="tag high">至急</span>
+    </div>
+    <div class="todo-item">
+      <span class="check"></span>6月分の請求書送付(3件)
+      <span class="tag high">至急</span>
+    </div>
+    <div class="todo-item">
+      <span class="check"></span>ホームページ制作案件の進捗報告
+      <span class="tag mid">今日中</span>
+    </div>
+    <div class="todo-item">
+      <span class="check"></span>名刺の発注
+      <span class="tag low">余裕あり</span>
+    </div>
+  </section>
+
+  <!-- 案件一覧 -->
+  <section class="card full">
+    <h2><span class="icon"><svg class="ic"><use href="#ic-folder"/></svg></span>案件一覧</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>案件名</th>
+            <th>顧客名</th>
+            <th>金額</th>
+            <th>納期</th>
+            <th>状況</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>ホームページリニューアル</td>
+            <td>株式会社サンプル商事</td>
+            <td>¥850,000</td>
+            <td>7月15日</td>
+            <td><span class="status progress">進行中</span></td>
+          </tr>
+          <tr>
+            <td>チラシデザイン制作</td>
+            <td>山田製作所</td>
+            <td>¥120,000</td>
+            <td>7月8日</td>
+            <td><span class="status review">確認待ち</span></td>
+          </tr>
+          <tr>
+            <td>業務システム保守(月額)</td>
+            <td>佐藤工業株式会社</td>
+            <td>¥60,000</td>
+            <td>毎月末</td>
+            <td><span class="status progress">進行中</span></td>
+          </tr>
+          <tr>
+            <td>ロゴデザイン制作</td>
+            <td>カフェひだまり</td>
+            <td>¥80,000</td>
+            <td>6月30日</td>
+            <td><span class="status done">納品済み</span></td>
+          </tr>
+          <tr>
+            <td>ネットショップ構築</td>
+            <td>鈴木青果店</td>
+            <td>¥450,000</td>
+            <td>8月20日</td>
+            <td><span class="status progress">進行中</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 進行状況 -->
+  <section class="card">
+    <h2><span class="icon"><svg class="ic"><use href="#ic-chart"/></svg></span>進行状況</h2>
+    <div class="progress-item">
+      <div class="progress-head">
+        <span>ホームページリニューアル</span>
+        <span class="pct">70%</span>
+      </div>
+      <div class="bar"><span style="width: 70%"></span></div>
+    </div>
+    <div class="progress-item">
+      <div class="progress-head">
+        <span>チラシデザイン制作</span>
+        <span class="pct">90%</span>
+      </div>
+      <div class="bar"><span style="width: 90%"></span></div>
+    </div>
+    <div class="progress-item">
+      <div class="progress-head">
+        <span>ネットショップ構築</span>
+        <span class="pct">35%</span>
+      </div>
+      <div class="bar"><span style="width: 35%"></span></div>
+    </div>
+    <div class="progress-item">
+      <div class="progress-head">
+        <span>業務システム保守(7月分)</span>
+        <span class="pct">10%</span>
+      </div>
+      <div class="bar"><span style="width: 10%"></span></div>
+    </div>
+  </section>
+
+  <!-- AIアドバイス -->
+  <section class="card ai-card">
+    <h2><span class="icon"><svg class="ic"><use href="#ic-bot"/></svg></span>AIによる業務分析</h2>
+    <div class="ai-item">
+      <span class="mark rec"><svg class="ic"><use href="#ic-lightbulb"/></svg></span>
+      <div>
+        <span class="ai-type rec">おすすめ</span>
+        <div>請求書の未送付が3件あります。本日中の送付をおすすめします。</div>
+      </div>
+    </div>
+    <div class="ai-item">
+      <span class="mark warn"><svg class="ic"><use href="#ic-alert"/></svg></span>
+      <div>
+        <span class="ai-type warn">注意</span>
+        <div>「チラシデザイン制作」は納期まで残り6日です。確認待ちが続いているため、お客様へ連絡を検討しましょう。</div>
+      </div>
+    </div>
+    <div class="ai-item">
+      <span class="mark analysis"><svg class="ic"><use href="#ic-trending-up"/></svg></span>
+      <div>
+        <span class="ai-type analysis">分析</span>
+        <div>今月の売上は目標の82%に到達しています。このペースなら月末目標達成が見込めます。</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- お知らせ -->
+  <section class="card full" id="news-card">
+    <h2><span class="icon"><svg class="ic"><use href="#ic-bell"/></svg></span>お知らせ</h2>
+    <div class="news-item">
+      <span class="news-date">7月2日</span>
+      <span class="news-badge important">重要</span>
+      <span>7月10日(金)はシステムメンテナンスのため、一部機能が利用できません。</span>
+    </div>
+    <div class="news-item">
+      <span class="news-date">7月1日</span>
+      <span class="news-badge">更新</span>
+      <span>請求書テンプレートに新しいデザインが追加されました。</span>
+    </div>
+    <div class="news-item">
+      <span class="news-date">6月28日</span>
+      <span class="news-badge">お知らせ</span>
+      <span>7月分の請求書発行の受付を開始しました。</span>
+    </div>
+  </section>
+
+  <!-- このデモについて -->
+  <section class="card full">
+    <h2><span class="icon"><svg class="ic"><use href="#ic-info"/></svg></span>このデモについて</h2>
+    <p class="demo-text">
+      中小企業や個人事業主向けに、案件管理・売上管理・タスク管理を一つの画面で行えることを想定したデモアプリです。<br>
+      業種に合わせて表示項目や管理内容を変更できることを想定しています。
+    </p>
+  </section>
+
+</main>
+
+<footer>© 2026 AI業務ダッシュボード(デモ版)- 表示データはすべて架空のサンプルです</footer>
+
+<script>
+  // 今日の日付を自動表示(例:2026年7月2日(木))
+  const today = new Date();
+  const weekdays = ["日", "月", "火", "水", "木", "金", "土"];
+  document.getElementById("today").textContent =
+    `${today.getFullYear()}年${today.getMonth() + 1}月${today.getDate()}日（${weekdays[today.getDay()]}）`;
+
+  // 今日やること:クリックでチェックの切り替え
+  document.querySelectorAll(".todo-item").forEach(function (item) {
+    item.addEventListener("click", function () {
+      item.querySelector(".check").classList.toggle("done");
+      item.classList.toggle("done-text");
+    });
+  });
+</script>
+
+</body>
+</html>
